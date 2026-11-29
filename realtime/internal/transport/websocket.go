@@ -133,10 +133,16 @@ func (h *WebSocketHandler) HandleWS(c *gin.Context) {
 	log.Printf("session created: %s, user: %d, anon: %v", sess.ID, userID, isAnon)
 
 	go sess.WritePump()
-	go sess.ReadPump(h.messageHandler)
+	go func() {
+		defer func() { h.mu.Lock(); delete(h.sessions, sess.ID); h.mu.Unlock() }()
+		sess.ReadPump(h.messageHandler)
+	}()
 }
 
 func (h *WebSocketHandler) messageHandler(sess *session.Session, msg map[string]interface{}) {
+	if sess.IsFinishing() {
+		return
+	}
 	msgType, ok := msg["type"].(string)
 	if !ok {
 		log.Printf("message without type: %v", msg)
@@ -202,6 +208,7 @@ func (h *WebSocketHandler) messageHandler(sess *session.Session, msg map[string]
 		}
 
 	case "session.finish":
+		sess.BeginFinish()
 		payload, run := sess.FinishSession()
 		data, _ := json.Marshal(payload)
 		sess.Send <- data
@@ -213,6 +220,7 @@ func (h *WebSocketHandler) messageHandler(sess *session.Session, msg map[string]
 				saveResult, err = h.apiClient.SubmitRun(context.Background(), r)
 				if err != nil {
 					log.Printf("failed to submit run: %v", err)
+					s.Close()
 					return
 				}
 			} else {
@@ -230,7 +238,7 @@ func (h *WebSocketHandler) messageHandler(sess *session.Session, msg map[string]
 				data, _ := json.Marshal(savedPayload)
 				s.Send <- data
 			}
-			s.Close()
+			s.CloseAfterFlush()
 			h.mu.Lock()
 			delete(h.sessions, s.ID)
 			h.mu.Unlock()

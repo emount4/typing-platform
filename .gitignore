@@ -1,3 +1,5 @@
 .env
 .idea/
 *.zip
+.playwright-cli/
+output/playwright/

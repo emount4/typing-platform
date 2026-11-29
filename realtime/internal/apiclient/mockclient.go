@@ -24,8 +24,8 @@ func (m *MockAPIClient) SubmitRun(ctx context.Context, run *RunResult) (*RunSubm
 	// Просто логируем, что результат отправлен
 	log.Printf("📤 Mock: отправка результата в Python API: WPM=%.2f, Accuracy=%.2f", run.WPMNet, run.Accuracy)
 	return &RunSubmitResult{
-		RunID:          "mock-run-id",
+		RunID:          "mock-" + run.SessionID,
 		IsPersonalBest: false,
-		Flagged:        false,
+		Flagged:        len(run.Flags) > 0,
 	}, nil
 }

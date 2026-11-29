@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/emount4/typing-realtime/internal/apiclient"
@@ -30,6 +31,9 @@ func main() {
 	}
 
 	router := transport.SetupRouter(verifier, apiClient)
+	if cfg.UseMockAPI {
+		transport.RegisterMockRoutes(router, apiClient)
+	}
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port, // Гарантируем формат ":8080"
@@ -47,7 +51,7 @@ func main() {
 	}()
 
 	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
 
 	log.Println("shutting down server...")
