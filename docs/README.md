@@ -14,7 +14,7 @@
 | `websocket.md` | Кадры между клиентом и Go, `/ws` | оба |
 | `internal.md` | Go → Python (`/internal/*`) и общие ключи Redis | оба |
 | `jwt.md` | Claim'ы токена: Python выпускает, Go проверяет | оба |
-| `generator.md` | Python → Go-генератор (этап 6) | Егор |
+| [generator/README.md](../generator/README.md) | Проект Go-генератора: HTTP-контракт, алгоритм MVP, структура, Docker и план реализации (этап 6) | Егор |
 | `examples/` | Эталонные JSON для тестов обеих сторон | оба |
 
 ## Как читать статусы

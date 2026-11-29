@@ -1,0 +1,14 @@
+name: typing-generator
+services:
+  generator:
+    build: .
+    environment:
+      PORT: "8090"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Set INTERNAL_TOKEN in generator/.env}
+    init: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
