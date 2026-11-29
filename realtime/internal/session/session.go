@@ -24,6 +24,7 @@ type Session struct {
 	Cancel    context.CancelFunc
 	mu        sync.Mutex
 	CreatedAt time.Time
+	finishing bool
 
 	TextID           string // ID текста из Python API
 	Mode             string
@@ -69,8 +70,23 @@ func NewSession(conn *websocket.Conn, userID int64, isAnon bool, anonID string, 
 
 func (s *Session) Close() {
 	s.Cancel()
-	close(s.Send)
+	if s.Conn != nil {
+		s.Conn.Close()
+	}
 }
+
+// A nil message is queued after final responses so the writer drains them first.
+func (s *Session) CloseAfterFlush() {
+	select {
+	case s.Send <- nil:
+	case <-s.Ctx.Done():
+	}
+}
+
+// Accessed by the single ReadPump goroutine while dispatching messages.
+func (s *Session) IsFinishing() bool { return s.finishing }
+
+func (s *Session) BeginFinish() { s.finishing = true }
 
 // StartSession initializes session state with the given text.
 func (s *Session) StartSession(textID, mode, textContent string) {
@@ -285,7 +301,7 @@ func generateID() string {
 func (s *Session) WritePump() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer func() {
-		s.Conn.Close()
+		s.Close()
 		ticker.Stop()
 	}()
 
@@ -293,7 +309,7 @@ func (s *Session) WritePump() {
 		select {
 		case message, ok := <-s.Send:
 			s.mu.Lock()
-			if !ok {
+			if !ok || message == nil {
 				s.Conn.WriteMessage(websocket.CloseMessage, []byte{})
 				s.mu.Unlock()
 				return

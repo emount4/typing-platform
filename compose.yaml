@@ -1,0 +1,34 @@
+name: typing-local
+
+services:
+  realtime:
+    build:
+      context: ./realtime
+    environment:
+      PORT: "8080"
+      ENV: development
+      GIN_MODE: release
+      SECRET: local-mock-only-secret
+      USE_MOCK_API: "true"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/realtime_health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    init: true
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      realtime:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    init: true
